@@ -323,9 +323,9 @@ fi
 
 # hugo
 if (( $+commands[hugo] )); then
-  if [ ! -r "$ZSH_CACHE_DIR/hugo_version" ] || [ "$(hugo version)" != "$(< "$ZSH_CACHE_DIR/hugo_version")" ] || [ ! -f "$ZSH/completions/_hugo" ]; then
+  if [ ! -r "$ZSH_CACHE_DIR/hugo_version" ] || [ "$(hugo version)" != "$(< "$ZSH_CACHE_DIR/hugo_version")" ] || [ "$(head -c 8 "$ZSH/completions/_hugo" 2>/dev/null)" != "#compdef" ]; then
     [ ! -d "$ZSH/completions" ] && mkdir "$ZSH/completions"
-    hugo gen autocomplete -t zsh > "$ZSH/completions/_hugo"
+    hugo completion zsh > "$ZSH/completions/_hugo"
     hugo version > $ZSH_CACHE_DIR/hugo_version
   fi
   autoload -Uz _hugo
