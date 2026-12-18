@@ -199,8 +199,27 @@ case "$(uname)" in
 esac
 
 # User configuration
-export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
-# export MANPATH="/usr/local/man:$MANPATH"
+#
+# PATH must be complete before oh-my-zsh is sourced: many plugins check
+# $+commands[foo] at load time and silently skip themselves otherwise.
+# Keep the inherited PATH (e.g. from path_helper) and drop duplicates.
+typeset -U path PATH
+path=(/usr/local/bin $path /usr/bin /bin /usr/sbin /sbin)
+
+case "$(uname)" in
+  (Darwin) path=(/opt/homebrew/bin /opt/homebrew/sbin $path) ;;
+esac
+
+path=(
+  "$HOME/.wasmtime/bin"      # wasmtime
+  "$HOME/sources/zig"        # Zig
+  "$HOME/.fly/bin"           # flyctl
+  "$HOME/sources/go/bin"     # Go
+  "$HOME/go/bin"             # Go ($GOPATH/bin)
+  "$HOME/.cargo/bin"         # Rust
+  "$HOME/.cask/bin"          # Cask
+  $path
+)
 
 # For zsh 5.4.x
 setopt ALIAS_FUNC_DEF 2> /dev/null
@@ -213,7 +232,7 @@ export LANG=en_US.UTF-8
 case "$(uname)" in
   "Linux")
     # set variables for ibus
-    export XMODIFIERS=”@im=ibus”
+    export XMODIFIERS=@im=ibus
     export GTK_IM_MODULE=ibus
     export QT4_IM_MODULE=ibus
     export QT_IM_MODULE=ibus
@@ -236,15 +255,8 @@ case "$(uname)" in
 
     export VAGRANT_HOME=/home/cuonglm/.vagrant
     ;;
-  "Darwin")
-    # Homebrew
-    export PATH="/opt/homebrew/bin:$PATH"
-    ;;
 esac
 
-if [ -f "/usr/local/bin/vim" ]; then
-  alias vim='/usr/local/bin/vim'
-fi
 export EDITOR='vim'
 
 # Compilation flags
@@ -261,14 +273,15 @@ export EDITOR='vim'
 # Example aliases
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
-alias ssh-nopubkey='ssh -o PubkeyAuthentication=no '
+# ssh with password auth only
+alias ssh-nopubkey='ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no '
 
 # Time format
 TIMEFMT=$'cpu  %P\nreal %E\nuser %U\nsys  %S\n'
 
 # Lua
 if [ -n "$use_lua" ]; then
-  export "PATH=$PATH:~/sources/lua-5.3.0/install/bin"
+  export PATH="$PATH:$HOME/sources/lua-5.3.0/install/bin"
 fi
 
 # Perl
@@ -285,18 +298,10 @@ if [ -n "$use_perl" ]; then
   fi
 fi
 
-# Cask
-export PATH="$HOME/.cask/bin:$PATH"
-
 # Stow
 if (( $+commands[stow] )); then
   export STOW_DIR="/usr/local/stow"
   alias sustow='sudo STOW_DIR="$STOW_DIR"'
-fi
-
-# Git
-if [ -f "/usr/local/bin/git" ]; then
-  alias git='/usr/local/bin/git'
 fi
 
 # Emacs
@@ -308,14 +313,6 @@ fi
 if (( $+commands[raku] )); then
   export PATH="/usr/local/stow/rakudo/share/perl6/site/bin:$PATH"
 fi
-
-# Zsh
-if [ -f "/usr/local/bin/zsh" ]; then
-  alias zsh='/usr/local/bin/zsh'
-fi
-
-# Rust
-export PATH="$HOME/.cargo/bin:$PATH"
 
 export PYTHONSTARTUP=~/.pythonrc
 
@@ -337,16 +334,11 @@ fi
 
 # Go
 export GOPATH="$HOME/go"
-export PATH="$HOME/sources/go/bin:$GOPATH/bin:$PATH"
 compdef _golang -P 'go1.*' gotip
 
 # flyctl
 export FLYCTL_INSTALL="$HOME/.fly"
-export PATH="$FLYCTL_INSTALL/bin:$PATH"
-compdef _flyctl flyctl
-
-# Zig
-export PATH="$HOME/sources/zig:$PATH"
+(( $+commands[flyctl] )) && compdef _flyctl flyctl
 
 # Repetition input, http://unix.stackexchange.com/a/315462/38906
 repeat-string() {
@@ -369,20 +361,17 @@ zle -N expand-repeat
 bindkey "$terminfo[kf8]" expand-repeat
 
 # direnv
-eval "$(direnv hook zsh)"
-
-# ssh
-alias ssh-wp='ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no '
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 
 # gccgo
 alias go-gcc='LD_LIBRARY_PATH=/usr/local/stow/gccgo/lib64 go '
 
 # wasmtime
 export WASMTIME_HOME="$HOME/.wasmtime"
-export PATH="$WASMTIME_HOME/bin:$PATH"
 
+# Random string of length $1 (default 32)
 rnd() {
-  </dev/urandom LC_ALL=C tr -dc '[:alnum:]_-' | head -c "$1"
+  </dev/urandom LC_ALL=C tr -dc '[:alnum:]_-' | head -c "${1:-32}"
 }
 
 # Cleaning up after profiling
