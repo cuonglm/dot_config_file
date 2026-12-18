@@ -19,9 +19,7 @@ augroup END
 augroup python
     au!
     fun! Python_config()
-        NeoBundleSource vim-python-pep8-indent
-        NeoBundleSource pep8
-        let g:pydiction_location = '~/.vim/bundle/pydiction/complete-dict'
+        let g:pydiction_location = expand('~/.cache/dein/repos/github.com/rkulla/pydiction/complete-dict')
         let g:jedi#popup_on_dot = 0
     endf
     au FileType python :call Python_config()

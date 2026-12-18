@@ -8,5 +8,5 @@ cp ~/.vim/init.vim ~/.vimrc
 mkdir -p ~/.cache/dein/backup 2>/dev/null
 
 # Install Dein
-curl https://raw.githubusercontent.com/Shougo/dein.vim/master/bin/installer.sh > installer.sh
+curl -o installer.sh -fsSL https://raw.githubusercontent.com/Shougo/dein-installer.vim/master/installer.sh
 sh ./installer.sh ~/.cache/dein
